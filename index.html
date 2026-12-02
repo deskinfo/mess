@@ -397,8 +397,17 @@ const prv=m=>{const y=+m.slice(0,4),o=+m.slice(5);return o===1?(y-1)+'-12':y+'-'
 const isRent=e=>/ভাড়া/.test(e.name||'');
 const isRifat=x=>/রিফাত|rifat|rifath/i.test(x.name||'');
 /* ---------- পরিচ্ছন্নতা ---------- */
-const CL_ROOMS=[{n:'রুম - ১',m:['আল আমিন','মমরেজ','সৈকত']},{n:'রুম - ২',m:['পিয়াস','পলাশ','ইমদাদ']}];
-const CL_WIN=[[7,10],[17,20],[27,30]],CL_FINE=200;
+// পরিচ্ছন্নতা: রুম ও সিরিয়াল (Firebase cl সেকশনে key হিসেবে index ব্যবহার হয়)
+// রুম-১: মমরেজ ৭-৮, সৈকত ১৩-১৪, ইমদাদ ১৯-২০, আল আমিন ২৮-২৯
+// রুম-২: পিয়াস ১-২, পলাশ ১০-১১, রিফাত ২০-২২
+const CL_ROOMS=[
+  {n:'রুম - ১', m:['মমরেজ','সৈকত','ইমদাদ','আল আমিন']},
+  {n:'রুম - ২', m:['পিয়াস','পলাশ','রিফাত']}
+];
+const CL_WIN_1=[[7,8],[13,14],[19,20],[28,29]]; // রুম-১ এর ৪ জন
+const CL_WIN_2=[[1,2],[10,11],[20,22]];          // রুম-২ এর ৩ জন
+const CL_FINE=200;
+const CL_NOTIF_MSG='ওয়াশরুম পরিষ্কার করুন, অন্যথায় ২০০ টাকা জরিমানা যোগ হয়ে যাবে';
 const cNm=x=>String(x||'').normalize('NFC').replace(/[\s\u200b-\u200d.\-_]/g,'').toLowerCase();
 /* বানান/কিবোর্ডের ছোটখাটো ভিন্নতা (য়/য, শ/স, ী/ি ইত্যাদি) এক ধরে নেওয়া */
 const cLoose=x=>cNm(x).replace(/\u09bc/g,'').replace(/[শষ]/g,'স').replace(/[ীঈ]/g,'ি').replace(/[ূঊ]/g,'ু').replace(/ণ/g,'ন').replace(/ৎ/g,'ত');
@@ -414,11 +423,11 @@ const clRange=(w,m)=>bn(w[0])+'–'+bn(w[1])+' '+MN[+m.slice(5)-1];
 function clSlots(m){
   const t=today(),out=[],pd=n=>String(n).padStart(2,'0'),dim=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
   CL_ROOMS.forEach((R,ri)=>{
+    const wins=ri===0?CL_WIN_1:CL_WIN_2;
     const room=R.m.map(nm=>clFind(nm));
     R.m.forEach((nm,i)=>{
-      const w=[CL_WIN[i][0],Math.min(CL_WIN[i][1],dim)],key='r'+(ri+1)+'-'+(i+1),st0=m+'-'+pd(w[0]),en=m+'-'+pd(w[1]);
+      const w=[wins[i][0],Math.min(wins[i][1],dim)],key='r'+(ri+1)+'-'+(i+1),st0=m+'-'+pd(w[0]),en=m+'-'+pd(w[1]);
       const mb=room[i],r=(S.cl&&S.cl[m]&&S.cl[m][key])||{};
-      /* পুরনো রেকর্ড ({d,by}) ও নতুন ({sd,ap,mg}) দুটোই বোঝা হয় */
       const sd=r.sd||(r.by==='s'?r.d:''),mg=r.mg||(r.by==='m'?r.d:''),ap=r.ap||null,done=!!(mg||(sd&&ap));
       const mates=room.filter((x,k)=>k!==i&&x).map(x=>x.id);
       out.push({key,room:R.n,name:nm,mid:mb?mb.id:'',mates,s:st0,e:en,w,sd,ap,mg,done,st:done?'done':t>en?'miss':t<st0?'soon':'now'});
@@ -734,14 +743,15 @@ function vBazar(){
   const sel=bazM||me;
   return monthPick()+`<div class="card"><h2>বাজার লিখুন</h2>
   <div class="row">${dinp('bd',today())}<input id="bi" placeholder="কী কী কেনা হলো" style="flex:1;min-width:140px"></div>
-  <div class="row"><input id="ba" type="number" inputmode="decimal" min="0" placeholder="টাকা" style="width:100px"><select id="bb" onchange="bazM=this.value" style="flex:1">${S.members.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div class="row"><input id="ba" type="text" inputmode="decimal" placeholder="টাকা" style="width:100px"><select id="bb" onchange="bazM=this.value" style="flex:1">${S.members.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
   <button class="btn" style="width:100%" onclick="addBazar()">সেভ করুন</button><p class="note">সেভ করার পর বাজার আর এডিট বা মোছা যাবে না।</p></div>`+`
   <div class="card"><h2>এই মাসের বাজার — ৳${f2(tot)}</h2>
   ${list.map(b=>li(esc(b.item),dm(b.date)+' · '+esc(mem(b.by).name),'৳'+f2(b.amt),'bazar',b.id)).join('')||'<div class="empty">এখনো কোনো বাজার নেই</div>'}</div>`+vNeeds();
 }
-function addBazar(){if(!role)return;const a=+bazarV('ba');if(!a){alert('টাকার পরিমাণ লিখুন');return}if(!confirm('বাজার সেভ করবেন? সেভ করার পর আর এডিট বা মোছা যাবে না।'))return;const e={id:uid(),date:bazarV('bd'),item:bazarV('bi')||'বাজার',amt:a,by:bazarV('bb'),locked:true};
+function addBazar(){if(!role)return;const a=pn(bazarV('ba'));if(!a){alert('টাকার পরিমাণ লিখুন');return}if(!confirm('বাজার সেভ করবেন? সেভ করার পর আর এডিট বা মোছা যাবে না।'))return;const e={id:uid(),date:bazarV('bd'),item:bazarV('bi')||'বাজার',amt:a,by:bazarV('bb'),locked:true};
   S.bazar.push(e);
   /* ম্যানেজার হলে পুরো ডাটা সেভ; সদস্য হলে শুধু এই এন্ট্রিটি ক্লাউডে যোগ হবে (অন্যের ডাটা ওভাররাইট হবে না) */
+  logHist('বাজার যোগ',e.item+' — ৳'+f2(e.amt));
   if(isM())save();else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}if(CLOUD&&window.cloud&&window.cloud.bazar)window.cloud.bazar(e);else alert('এখনো সার্ভারের সাথে সংযোগ হয়নি, একটু পরে আবার চেষ্টা করুন')}
   render()}
 const bazarV=i=>document.getElementById(i).value;
@@ -756,26 +766,38 @@ function vAcc(){
   const legacy=S.extras.filter(e=>e.month===P&&e.k==='n');
   return `<div class="row"><label>মাস বেছে নিন (যে মাসের হিসাব দেখছেন): <input type="month" value="${M}" onchange="M=this.value;render()"></label></div>
   <div class="card"><h2>${mn(M)} মাসে খাবার বাবদ জমা</h2>
-  ${isM()?`<div class="row"><select id="dm" onchange="depM=this.value" style="flex:1">${S.members.map(x=>`<option value="${x.id}" ${depM===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id="da" type="number" inputmode="decimal" min="0" placeholder="টাকা" style="width:100px"></div>
+  ${isM()?`<div class="row"><select id="dm" onchange="depM=this.value" style="flex:1">${S.members.map(x=>`<option value="${x.id}" ${depM===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><input id="da" type="text" inputmode="decimal" placeholder="টাকা" style="width:100px"></div>
   <div class="row">${dinp('dd',today())}<button class="btn" onclick="addDep()">জমা নিন</button></div>`:''}
   ${dep.map(d=>li(esc(mem(d.mid).name),dm(d.date),'৳'+f2(d.amt),'deposits',d.id)).join('')||'<div class="empty">কোনো জমা নেই</div>'}</div>
   <div class="card"><h2>${isM()?'খরচ যোগ করুন':'খরচ'}</h2>
-  ${isM()?`<div class="row"><select id="ek" onchange="exK=this.value" style="flex:1"><option value="x" ${exK==='x'?'selected':''}>চলতি মাস (${mn(R)}) — আনুষাঙ্গিক খরচ</option><option value="n" ${exK==='n'?'selected':''}>আগামী মাস (${mn(Nx)}) — বিল (ভাড়া, গ্যাস, নেট…)</option><option value="p" ${exK==='p'?'selected':''}>বিগত মাসে যে খরচ যোগ হয়নি (${mn(P)})</option></select></div>
-  <div class="row"><input id="en" list="el" placeholder="খরচের নাম" style="flex:1;min-width:130px"><datalist id="el"><option>বাসা ভাড়া<option>গ্যাস বিল<option>ইন্টারনেট বিল<option>পানি বিল<option>বুয়া বিল<option>বিদ্যুৎ বিল<option>ময়লা বিল<option>মেরামত<option>অন্যান্য</datalist><input id="ea" type="number" inputmode="decimal" min="0" placeholder="টাকা" style="width:100px"></div>
-  <button class="btn" style="width:100%" onclick="addEx()">যোগ করুন</button>
-  <p class="note">সব খরচ মোট সদস্য সংখ্যা দিয়ে সমান ভাগ হবে। শুধু বাসা ভাড়া (নামে “ভাড়া” থাকলে) রিফাত বাদে বাকি সবার মাঝে সমান ভাগ হবে।</p>`:''}
+  <div class="card"><h2>${isM()?'খরচ যোগ করুন':'খরচ'}</h2>
+  ${isM()?`<div class="row" style="position:relative;align-items:stretch">
+    <div style="flex:1;min-width:130px;position:relative;display:flex">
+      <input id="en" type="text" placeholder="খরচের নাম লিখুন…" autocomplete="off" style="flex:1;border-radius:6px 0 0 6px;border-right:0">
+      <button type="button" onclick="exDropToggle(event)" style="padding:0 11px;border:1px solid var(--ln);border-left:0;border-radius:0 6px 6px 0;background:var(--bg);cursor:pointer;font-size:15px" title="বাছাই করুন">▾</button>
+      <div id="ex-drop" style="display:none;position:absolute;top:100%;left:0;width:220px;z-index:99;background:var(--sf);border:1px solid var(--ln);border-radius:0 0 8px 8px;box-shadow:0 4px 12px rgba(0,0,0,.14);max-height:220px;overflow-y:auto">
+        ${['বাসা ভাড়া','গ্যাস বিল','ইন্টারনেট বিল','পানি বিল','বুয়া বিল','বিদ্যুৎ বিল','ময়লা বিল','মেরামত','অন্যান্য'].map(op=>`<div onclick="exPickOpt(event,'"+op+"')" style="padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--ln)">${op}</div>`).join('')}
+      </div>
+    </div>
+    <input id="ea" type="text" inputmode="decimal" placeholder="টাকা" style="width:100px">
+  </div>
+  <button class="btn" style="width:100%;margin-top:6px" onclick="addEx()">যোগ করুন</button>
+  <p class="note">সব খরচ মোট সদস্য সংখ্যা দিয়ে সমান ভাগ হবে। শুধু বাসা ভাড়া (নামে "ভাড়া" থাকলে) রিফাত বাদে বাকি সবার মাঝে সমান ভাগ হবে।</p>`:''}
   <div class="sh">চলতি মাস (${mn(R)}) — আনুষাঙ্গিক খরচ</div>${lst(R,'x')}
   <div class="sh">আগামী মাস (${mn(Nx)}) — বিল</div>${lst(R,'n')}
   <div class="sh">বিগত মাসে যে খরচ যোগ হয়নি (${mn(P)})</div>${lst(P,'x')}
   ${legacy.length?`<div class="sh">চলতি মাস (${mn(R)}) — বিল (আগের মাসে যোগ করা)</div>${lst(P,'n')}`:''}</div>`;
 }
-function addDep(){if(!isM())return;const a=+bazarV('da');if(!a)return;S.deposits.push({id:uid(),mid:bazarV('dm'),amt:a,date:bazarV('dd')});save();render()}
+function addDep(){if(!isM())return;const a=pn(bazarV('da'));if(!a){alert('টাকার পরিমাণ লিখুন');return}const nm=mem(bazarV('dm')).name;S.deposits.push({id:uid(),mid:bazarV('dm'),amt:a,date:bazarV('dd')});logHist('জমা যোগ',nm+' — ৳'+f2(a));save();render()}
 function addEx(){
-  if(!isM())return;const a=+bazarV('ea');if(!a)return;
-  const k=bazarV('ek'),R=M;
-  /* চলতি মাসের আনুষাঙ্গিক → (চলতি, x); আগামী মাসের বিল → (চলতি, n); বিগত মাসের বাদ পড়া খরচ → (বিগত, x) */
-  const t=k==='p'?{month:prv(R),k:'x'}:k==='n'?{month:R,k:'n'}:{month:R,k:'x'};
-  S.extras.push({id:uid(),name:bazarV('en')||'খরচ',amt:a,month:t.month,k:t.k});exK=k;save();render()}
+  if(!isM())return;
+  const raw=document.getElementById('ea').value;
+  const a=pn(raw);if(!a){alert('টাকার পরিমাণ লিখুন');return}
+  const nm=(document.getElementById('en').value||'').trim()||'খরচ';
+  S.extras.push({id:uid(),name:nm,amt:a,month:M,k:'x'});logHist('খরচ যোগ',nm+' — ৳'+f2(a));save();render()}
+function exDropToggle(e){e.stopPropagation();const d=document.getElementById('ex-drop');if(d)d.style.display=d.style.display==='none'?'block':'none'}
+function exPickOpt(e,v){e.stopPropagation();const inp=document.getElementById('en');if(inp)inp.value=v;const d=document.getElementById('ex-drop');if(d)d.style.display='none'}
+document.addEventListener('click',()=>{const d=document.getElementById('ex-drop');if(d)d.style.display='none'});
 
 const bOpen=new Set();
 const tgB=(id,o)=>{o?bOpen.add(id):bOpen.delete(id)};
@@ -796,7 +818,7 @@ function vBill(){
   <div class="card"><h2>জনপ্রতি হিসাব</h2><p class="note" style="margin-top:-6px">নামে চাপলে বিস্তারিত ও পাঠানোর বাটন দেখা যাবে।</p>
   ${c.rows.map(r=>{const neg=r.total<0;return `<details class="pc" ${bOpen.has(r.m.id)?'open':''} ontoggle="tgB('${r.m.id}',this.open)"><summary><span class="pc-n">${esc(r.m.name)}</span><span class="pc-t ${neg?'ok':'due'}">${neg?'<small>ফেরত</small>':''}৳${f2(Math.abs(r.total))}</span></summary>
   ${kv('মিল',bn(r.meals))}${kv('খাবার খরচ','৳'+f2(r.food))}${kv(A+' জমা','৳'+f2(r.dep))}${kv('ঘাটতি / অবশিষ্ট',(r.net>0?'+':'−')+f2(Math.abs(r.net)),r.net>0?'due':'ok')}${kv('আনুষাঙ্গিক','৳'+f2(r.xS))}${r.fine?kv('পরিচ্ছন্নতা জরিমানা','৳'+f2(r.fine),'due'):''}${kv(B+' বিল','৳'+f2(r.nS))}${kv(B+' খাবার জমা','৳'+f2(r.next))}${kv(neg?'ফেরত পাবেন':'মোট দিতে হবে','৳'+f2(Math.abs(r.total)),neg?'ok':'due')}
-  <div class="row"><button class="btn wa" onclick="sendBill('${r.m.id}')">হোয়াটসঅ্যাপে পাঠান</button><button class="btn alt" onclick="dlBill('${r.m.id}')">ছবি সেভ করুন</button></div></details>`}).join('')}
+  <div class="row"><button class="btn wa" onclick="sendBill('${r.m.id}')">হোয়াটসঅ্যাপে পাঠান</button></div></details>`}).join('')}
   <p class="note">মোট = (মিল × রেট − জমা) + আনুষাঙ্গিক ভাগ + ${B}-এর বিলের ভাগ + ${B}-এর খাবার জমা + পরিচ্ছন্নতা জরিমানা (থাকলে)। জমার চেয়ে খাবার কম খেলে অবশিষ্ট টাকা সব হিসাবের শেষে বাদ যায়, বেশি খেলে ঘাটতি যোগ হয়।</p></div>`;
 }
 function setND(id,v){if(!isM())return;S.nd[M]=S.nd[M]||{};S.nd[M][id]=Math.max(0,+v||0);save();render()}
@@ -883,8 +905,8 @@ function vMem(){
   ${isM()?`<div class="card"><h2>ব্যাকআপ</h2><p class="note">তথ্য এই ফোনে জমা থাকে। মাঝে মাঝে ব্যাকআপ নিয়ে রাখুন, ফোন বদলালে বা অ্যাপ মুছে ফেললে ফিরিয়ে আনতে পারবেন।</p>
   <div class="row"><button class="btn alt" onclick="exp()">ব্যাকআপ নামান</button><label class="btn alt" style="display:inline-flex;align-items:center">ব্যাকআপ ফেরত আনুন<input type="file" accept=".json" hidden onchange="imp(this.files[0])"></label></div></div>`:''}`;
 }
-function addMem(){if(!isM())return;const n=bazarV('mn').trim();if(!n)return;const ph=bazarV('mp');if(pk(ph).length>=10&&S.members.some(x=>pk(x.phone)===pk(ph))){alert('এই নম্বরের সদস্য আগে থেকেই আছে');return}S.members.push({id:uid(),name:n,phone:bazarV('mp')});save();render()}
-function delMem(id){if(!isM())return;if(isMgrId(id)){alert('ইনি এখন ম্যানেজার। আগে ম্যানেজার পদ থেকে সরান, তারপর মুছুন।');return}if(confirm('এই সদস্য মুছে ফেলবেন?')){S.members=S.members.filter(x=>x.id!==id);save();render()}}
+function addMem(){if(!isM())return;const n=bazarV('mn').trim();if(!n)return;const ph=bazarV('mp');if(pk(ph).length>=10&&S.members.some(x=>pk(x.phone)===pk(ph))){alert('এই নম্বরের সদস্য আগে থেকেই আছে');return}S.members.push({id:uid(),name:n,phone:bazarV('mp')});logHist('সদস্য যোগ',n);save();render()}
+function delMem(id){if(!isM())return;if(isMgrId(id)){alert('ইনি এখন ম্যানেজার। আগে ম্যানেজার পদ থেকে সরান, তারপর মুছুন।');return}if(confirm('এই সদস্য মুছে ফেলবেন?')){const nm=mem(id).name;S.members=S.members.filter(x=>x.id!==id);logHist('সদস্য মুছেছেন',nm);save();render()}}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='mess-backup.json';a.click()}
 function imp(f){if(!f||!isM())return;f.text().then(t=>{try{S=JSON.parse(t);save();render()}catch(e){alert('ফাইলটি পড়া যায়নি')}})}
 
@@ -957,6 +979,27 @@ function saveMine(){
 }
 function stpMe(i,d){if(!me||isLk(day(D),me))return;const a=(day(D).meals[me]||[0,0]).slice();a[i]=Math.max(0,Math.round(((+a[i]||0)+d)*100)/100);day(D).meals[me]=a;if(window.cloud)window.cloud.meal(D,me,a);const e=document.getElementById('v-me-'+i);if(e)e.value=bn(a[i])}
 function myMeal(i,v){if(!me||isLk(day(D),me))return;const a=(day(D).meals[me]||[0,0]).slice();a[i]=pn(v);day(D).meals[me]=a;if(window.cloud)window.cloud.meal(D,me,a);const e=document.getElementById('v-me-'+i);if(e)e.value=bn(a[i])}
+/* ===== ইতিহাস লগ ===== */
+function logHist(action,detail){
+  if(!me)return;
+  S.hist=S.hist||[];
+  const who=S.members.find(x=>x.id===me);
+  S.hist.unshift({id:uid(),who:who?who.name:'অজানা',mid:me,action,detail,t:Date.now()});
+  if(S.hist.length>200)S.hist=S.hist.slice(0,200); // সর্বোচ্চ ২০০ এন্ট্রি
+}
+function fmtTime(ts){
+  if(!ts)return '';
+  const d=new Date(ts);
+  const pad=n=>String(n).padStart(2,'0');
+  return bn(d.getDate())+'/'+bn(d.getMonth()+1)+'/'+bn(d.getFullYear())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function vHistory(){
+  const list=(S.hist||[]);
+  const icon='📋';
+  return `<div class="card"><h2>এডিটের ইতিহাস</h2>
+  <p class="note">কে কখন কী পরিবর্তন করেছেন তার তালিকা। সর্বোচ্চ ২০০টি এন্ট্রি রাখা হয়।</p>
+  ${list.length?list.map(h=>`<div class="li"><div class="li-m"><b>${esc(h.who)}</b><span>${esc(h.action)}: ${esc(h.detail)}</span><span style="font-size:12px;color:var(--mut)">${fmtTime(h.t)}</span></div></div>`).join(''):'<div class="empty">এখনো কোনো এডিটের ইতিহাস নেই</div>'}</div>`;
+}
 const SW=[["গ্লাস থিম", [["glass12", "বরফ", "#3cbeff", "#e6f4ff"], ["glass1", "অরোরা", "#80d6ff", "#ff78aa"], ["glass4", "সূর্যাস্ত", "#ff9a5c", "#ff6f91"], ["glass20", "কালো", "#000000", "#4a4a55"]]]];
 const getMgrIds=()=>S.managerIds||(S.managerId?[S.managerId]:[]);
 const mgrName=()=>{const ids=getMgrIds();const ms=S.members.filter(x=>ids.includes(x.id));return ms.map(x=>esc(x.name)).join(' ও ')||''};
@@ -1162,7 +1205,7 @@ document.addEventListener('click',pushAutoAsk,true);
 
 function vMore(){
   const cur=document.documentElement.getAttribute('data-theme');
-  return vPush()+`<div class="card"><button class="lr" onclick="go('mgr')"><i>${ICON.mgr}</i><span>মিল ম্যানেজার${mgrName()?`<small class="note" style="display:block">বর্তমান: ${mgrName()}</small>`:' সিলেক্ট করুন'}</span><em>›</em></button><button class="lr" onclick="go('mem')"><i>${ICON.users}</i><span>সদস্য ও ব্যাকআপ</span><em>›</em></button><button class="lr" onclick="go('cook')"><i>${ICON.cook}</i><span>রন্ধন শিল্পির তথ্য</span><em>›</em></button></div>
+  return vPush()+`<div class="card"><button class="lr" onclick="go('mgr')"><i>${ICON.mgr}</i><span>মিল ম্যানেজার${mgrName()?`<small class="note" style="display:block">বর্তমান: ${mgrName()}</small>`:' সিলেক্ট করুন'}</span><em>›</em></button><button class="lr" onclick="go('mem')"><i>${ICON.users}</i><span>সদস্য ও ব্যাকআপ</span><em>›</em></button><button class="lr" onclick="go('cook')"><i>${ICON.cook}</i><span>রন্ধন শিল্পির তথ্য</span><em>›</em></button><button class="lr" onclick="go('hist')"><i>${ICON.mgr}</i><span>ইতিহাস<small class="note" style="display:block">কে কখন কী এডিট করেছেন</small></span><em>›</em></button></div>
   <div class="card"><h2>থিম পরিবর্তন করুন</h2>${SW.map(g=>`<div class="sw">${g[1].map(t=>`<button class="swb ${cur===t[0]?'on':''}" onclick="setTheme('${t[0]}');render()" aria-label="${t[1]}"><span style="background:linear-gradient(135deg,${t[2]},${t[3]})"></span><small>${t[1]}</small></button>`).join('')}</div>`).join('')}</div>
   <div class="card"><h2>এক্সপোর্ট দিন</h2>${monthPick()}<div class="row"><button class="btn" style="flex:1" onclick="expMeal()">মিল হিসাব</button><button class="btn alt" style="flex:1" onclick="expBazar()">বাজার হিসাব</button></div><p class="note">নির্বাচিত মাসের পুরো হিসাব একটি JPG ছবি হিসেবে সেভ হবে।</p></div>
   ${CLOUD&&role?`<div class="card"><button class="btn alt" style="width:100%" onclick="logout()">বের হন</button></div>`:''}`;
@@ -1177,8 +1220,8 @@ function render(){
   document.body.classList.toggle('hasnav',!!role);
   document.getElementById('ttl').textContent=!role?'স্বাগতম':TTL[tab];
   document.getElementById('hr').innerHTML=rm?`<button class="btn alt hdbtn" onclick="toggleMode()">${asM?'🔒 ম্যানেজার মোড':'সদস্য মোড'}</button>`:(CLOUD&&role&&!mgr)?'<button class="btn alt" style="min-height:36px;padding:4px 12px;color:inherit;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45)" onclick="logout()">বের হন</button>':'';
-  const back=(tab==='mem'||tab==='cook'||tab==='mgr')?'<button class="back" onclick="go(\'more\')">‹ আরও</button>':'';
-  document.getElementById('app').innerHTML=!role?vLogin():back+{meal:()=>pushBanner()+(mgr?vMeal()+vMenu()+vWam():vMy()),bazar:vBazar,acc:vAcc,bill:vBill,cm:vCm,cl:vClean,more:vMore,mgr:vMgr,mem:vMem,cook:vCook}[tab]();
+  const back=(tab==='mem'||tab==='cook'||tab==='mgr'||tab==='hist')?'<button class="back" onclick="go(\'more\')">‹ আরও</button>':'';
+  document.getElementById('app').innerHTML=!role?vLogin():back+{meal:()=>pushBanner()+(mgr?vMeal()+vMenu()+vWam():vMy()),bazar:vBazar,acc:vAcc,bill:vBill,cm:vCm,cl:vClean,more:vMore,mgr:vMgr,mem:vMem,cook:vCook,hist:vHistory}[tab]();
 }
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
