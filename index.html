@@ -135,6 +135,16 @@ th{color:var(--mut);font-weight:500;font-size:14px}td.n,th.n{text-align:right}
 :root[data-theme^="glass"] .tot td{border-top:1px solid rgba(15,18,48,.5)}
 :root[data-theme^="glass"] input,:root[data-theme^="glass"] select,:root[data-theme^="glass"] textarea{border-radius:14px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 3px 7px rgba(20,25,40,.2),inset 0 -1px 0 rgba(255,255,255,.7)}
 :root[data-theme^="glass"] header select{border-radius:999px}
+.ex-arr{padding:0 11px;border:1px solid var(--ln);border-left:0;border-radius:0 6px 6px 0;background:var(--ex-bg,#fff);color:var(--ink);cursor:pointer;font-size:15px;font-family:inherit;line-height:1}
+.ex-menu{display:none;position:absolute;top:100%;left:0;width:220px;z-index:999;background:var(--ex-bg,#fff);color:var(--ink);border:1px solid var(--ln);border-radius:0 0 8px 8px;box-shadow:0 4px 16px rgba(0,0,0,.18);max-height:220px;overflow-y:auto}
+.ex-opt{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--ln);color:var(--ink);background:var(--ex-bg,#fff);font-size:15px;font-family:inherit}
+.ex-opt:hover{background:var(--ex-hv,#f0f0f0)}
+/* থিম অনুযায়ী ড্রপডাউনের solid রং */
+:root{--ex-bg:#ffffff;--ex-hv:#f0f0f0}
+:root[data-theme="glass12"]{--ex-bg:#d0eeff;--ex-hv:#b8e2ff}
+:root[data-theme="glass1"]{--ex-bg:#e8d5f5;--ex-hv:#d9c0ef}
+:root[data-theme="glass4"]{--ex-bg:#ffe4d0;--ex-hv:#ffd0b5}
+:root[data-theme="glass20"]{--ex-bg:#2a2a35;--ex-hv:#35353f}
 :root[data-theme^="glass"] .btn{border-radius:999px;padding:9px 18px;border:1px solid rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),rgba(37,99,255,.82);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -3px 6px rgba(255,255,255,.2),0 8px 18px rgba(37,99,255,.45)}
 :root[data-theme^="glass"] .btn.alt{color:var(--ac);background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35));border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1.5px 1px #fff,inset 0 -2px 5px rgba(255,255,255,.4),0 6px 14px rgba(20,25,40,.2)}
 :root[data-theme^="glass"] .btn.wa{background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 48%,rgba(255,255,255,0) 50%),rgba(31,157,85,.85);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),0 8px 18px rgba(31,157,85,.4)}
@@ -770,23 +780,25 @@ function vAcc(){
   <div class="row">${dinp('dd',today())}<button class="btn" onclick="addDep()">জমা নিন</button></div>`:''}
   ${dep.map(d=>li(esc(mem(d.mid).name),dm(d.date),'৳'+f2(d.amt),'deposits',d.id)).join('')||'<div class="empty">কোনো জমা নেই</div>'}</div>
   <div class="card"><h2>${isM()?'খরচ যোগ করুন':'খরচ'}</h2>
-  <div class="card"><h2>${isM()?'খরচ যোগ করুন':'খরচ'}</h2>
   ${isM()?`<div class="row" style="position:relative;align-items:stretch">
     <div style="flex:1;min-width:130px;position:relative;display:flex">
       <input id="en" type="text" placeholder="খরচের নাম লিখুন…" autocomplete="off" style="flex:1;border-radius:6px 0 0 6px;border-right:0">
-      <button type="button" onclick="exDropToggle(event)" style="padding:0 11px;border:1px solid var(--ln);border-left:0;border-radius:0 6px 6px 0;background:var(--bg);cursor:pointer;font-size:15px" title="বাছাই করুন">▾</button>
-      <div id="ex-drop" style="display:none;position:absolute;top:100%;left:0;width:220px;z-index:99;background:var(--sf);border:1px solid var(--ln);border-radius:0 0 8px 8px;box-shadow:0 4px 12px rgba(0,0,0,.14);max-height:220px;overflow-y:auto">
-        ${['বাসা ভাড়া','গ্যাস বিল','ইন্টারনেট বিল','পানি বিল','বুয়া বিল','বিদ্যুৎ বিল','ময়লা বিল','মেরামত','অন্যান্য'].map(op=>`<div onclick="exPickOpt(event,'"+op+"')" style="padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--ln)">${op}</div>`).join('')}
+      <button type="button" onclick="exDropToggle(event)" class="ex-arr" title="বাছাই করুন">▾</button>
+      <div id="ex-drop" class="ex-menu">
+        ${['বাসা ভাড়া','গ্যাস বিল','ইন্টারনেট বিল','পানি বিল','বুয়া বিল','বিদ্যুৎ বিল','ময়লা বিল','মেরামত','অন্যান্য'].map(op=>`<div class="ex-opt" onclick="exPickOpt(event,'${op}')">${op}</div>`).join('')}
       </div>
     </div>
     <input id="ea" type="text" inputmode="decimal" placeholder="টাকা" style="width:100px">
   </div>
   <button class="btn" style="width:100%;margin-top:6px" onclick="addEx()">যোগ করুন</button>
   <p class="note">সব খরচ মোট সদস্য সংখ্যা দিয়ে সমান ভাগ হবে। শুধু বাসা ভাড়া (নামে "ভাড়া" থাকলে) রিফাত বাদে বাকি সবার মাঝে সমান ভাগ হবে।</p>`:''}
-  <div class="sh">চলতি মাস (${mn(R)}) — আনুষাঙ্গিক খরচ</div>${lst(R,'x')}
-  <div class="sh">আগামী মাস (${mn(Nx)}) — বিল</div>${lst(R,'n')}
-  <div class="sh">বিগত মাসে যে খরচ যোগ হয়নি (${mn(P)})</div>${lst(P,'x')}
-  ${legacy.length?`<div class="sh">চলতি মাস (${mn(R)}) — বিল (আগের মাসে যোগ করা)</div>${lst(P,'n')}`:''}</div>`;
+  ${(()=>{const xL=lst(R,'x'),nL=lst(R,'n'),pL=lst(P,'x'),lgL=lst(P,'n');const hasX=S.extras.some(e=>e.month===R&&e.k!=='n'),hasN=S.extras.some(e=>e.month===R&&e.k==='n'),hasP=S.extras.some(e=>e.month===P&&e.k==='x'),hasLg=legacy.length>0;
+  return (hasX?`<div class="sh">চলতি মাস — আনুষাঙ্গিক খরচ</div>${xL}`:'')+
+         (hasN?`<div class="sh">আগামী মাস — বিল</div>${nL}`:'')+
+         (hasP?`<div class="sh">বিগত মাসে যোগ হয়নি</div>${pL}`:'')+
+         (hasLg?`<div class="sh">চলতি মাস — বিল (আগের মাসে যোগ করা)</div>${lgL}`:'')+
+         (!hasX&&!hasN&&!hasP&&!hasLg?'<div class="empty">কিছু নেই</div>':'');
+  })()}</div>`;
 }
 function addDep(){if(!isM())return;const a=pn(bazarV('da'));if(!a){alert('টাকার পরিমাণ লিখুন');return}const nm=mem(bazarV('dm')).name;S.deposits.push({id:uid(),mid:bazarV('dm'),amt:a,date:bazarV('dd')});logHist('জমা যোগ',nm+' — ৳'+f2(a));save();render()}
 function addEx(){
